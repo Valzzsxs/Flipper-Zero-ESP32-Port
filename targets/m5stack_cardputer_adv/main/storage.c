@@ -5,6 +5,9 @@
 #include <boards/board.h>
 #include <sdmmc_cmd.h>
 
+_Static_assert(BOARD_SD_SPI_HOST == SPI2_HOST && BOARD_LCD_SPI_HOST == SPI3_HOST,
+               "Do not reuse the M5GFX SPI host for microSD");
+
 static sdmmc_card_t* card;
 static bool spi_ready;
 

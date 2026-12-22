@@ -8,7 +8,7 @@ idf_component_register(
         "main.c" "keyboard.c" "keys.c" "storage.c" "browser.c" "ui.c" "runtime.c"
         "${c}/furi/core/furi_string.c"
         "${c}/furi/core/timer.c"
-        "panel.c"
+        "panel.c" "m5_display.cpp"
         "${c}/toolbox/compress.c"
         "${c}/heatshrink/heatshrink_decoder.c"
         "${c}/heatshrink/heatshrink_encoder.c"
@@ -27,4 +27,4 @@ idf_component_register(
     PRIV_REQUIRES esp_lcd esp_driver_gpio esp_driver_i2c esp_driver_spi
         esp_driver_sdspi esp_driver_ledc esp_timer fatfs sdmmc esp_system
 )
-target_compile_definitions(${COMPONENT_LIB} PRIVATE BOARD_INCLUDE=\"boards/board_m5stack_cardputer_adv.h\")
+target_compile_definitions(${COMPONENT_LIB} PRIVATE BOARD_INCLUDE=\"adv_ui_board.h\")

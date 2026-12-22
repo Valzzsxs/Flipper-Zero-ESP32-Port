@@ -1,0 +1,5 @@
+dependencies:
+  m5gfx:
+    git: https://github.com/m5stack/M5GFX.git
+    # Pin M5GFX 0.3.1. Its fixed board profile selects the ADV panel and bus.
+    version: "504242a08f9f0518455596316cd83e92c66aeb10"

@@ -62,7 +62,7 @@ def verify(build):
         raise ValueError("Unexpected factory partition")
 
     checksums = []
-    for name, image in (("Cardputer-ADV-R2-USB.bin", data), ("Cardputer-ADV-R2-App.bin", app)):
+    for name, image in (("Cardputer-ADV-R3-USB.bin", data), ("Cardputer-ADV-R3-App.bin", app)):
         (build / name).write_bytes(image)
         digest = hashlib.sha256(image).hexdigest()
         checksums.append(f"{digest}  {name}\n")

@@ -8,7 +8,7 @@
 #include <freertos/task.h>
 
 static AdvUi ui;
-static const char* const tag = "ADV2";
+static const char* const tag = "ADV3";
 
 static void check_lcd(void) {
     esp_err_t err = adv_panel_last_error();
@@ -21,20 +21,21 @@ void app_main(void) {
     ESP_LOGI(tag, "1 GPIO38=%s, reset=%d", adv_backlight_state(), (int)esp_reset_reason());
     err = adv_panel_start();
     if(err != ESP_OK) adv_panel_fault(err);
-    ESP_LOGI(tag, "3 RGBW test submitted");
-    vTaskDelay(pdMS_TO_TICKS(1200));
+    ESP_LOGI(tag, "RGBW test complete");
+    vTaskDelay(pdMS_TO_TICKS(1800));
 
-    ESP_LOGI(tag, "4 Starting Canvas");
+    ESP_LOGI(tag, "Starting Canvas");
     adv_ui_init(&ui);
     check_lcd();
     // Show the home screen before the first I2C transaction.
     ui.keyboard_ok = true;
     adv_ui_render(&ui);
     check_lcd();
-    ESP_LOGI(tag, "5 Home submitted, starting TCA8418");
+    const AdvLcdTest lcd = adv_panel_check_home();
+    ESP_LOGI(tag, "Home submitted, starting TCA8418");
     ui.keyboard_ok = adv_keyboard_start();
     ui.dirty = !ui.keyboard_ok;
-    ESP_LOGI(tag, "6 Keyboard %s", ui.keyboard_ok ? "ready" : "offline");
+    ESP_LOGI(tag, "Keyboard %s", ui.keyboard_ok ? "ready" : "offline");
 
     unsigned last_brightness = 100;
     uint64_t retry = esp_timer_get_time() / 1000 + 1500;
@@ -43,10 +44,11 @@ void app_main(void) {
     while(true) {
         ui.now = esp_timer_get_time() / 1000;
         if(ui.now >= heartbeat) {
-            ESP_LOGI(tag, "running %lus, GPIO38=%s, keyboard=%s, heap=%lu",
-                     (unsigned long)(ui.now / 1000), adv_backlight_state(),
-                     ui.keyboard_ok ? "ok" : "offline",
-                     (unsigned long)esp_get_free_heap_size());
+            ESP_LOGI(tag, "running %lus LCD=%06lx bars=%u/4 home=%u/2 SPI=%uMHz "
+                     "GPIO38=%s keyboard=%s screen=%u heap=%lu",
+                     (unsigned long)(ui.now / 1000), (unsigned long)lcd.id, lcd.bars,
+                     lcd.home, lcd.mhz, adv_backlight_state(), ui.keyboard_ok ? "ok" : "offline",
+                     (unsigned)ui.screen, (unsigned long)esp_get_free_heap_size());
             heartbeat = ui.now + 5000;
         }
         bool online = ui.keyboard_ok;
