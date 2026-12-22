@@ -18,7 +18,7 @@ static void check_lcd(void) {
 void app_main(void) {
     esp_err_t err = adv_backlight_on();
     if(err != ESP_OK) adv_panel_fault(err);
-    ESP_LOGI(tag, "1 GPIO38 HIGH, reset=%d", (int)esp_reset_reason());
+    ESP_LOGI(tag, "1 GPIO38=%s, reset=%d", adv_backlight_state(), (int)esp_reset_reason());
     err = adv_panel_start();
     if(err != ESP_OK) adv_panel_fault(err);
     ESP_LOGI(tag, "3 RGBW test submitted");
@@ -43,8 +43,9 @@ void app_main(void) {
     while(true) {
         ui.now = esp_timer_get_time() / 1000;
         if(ui.now >= heartbeat) {
-            ESP_LOGI(tag, "running %lus, keyboard=%s, heap=%lu",
-                     (unsigned long)(ui.now / 1000), ui.keyboard_ok ? "ok" : "offline",
+            ESP_LOGI(tag, "running %lus, GPIO38=%s, keyboard=%s, heap=%lu",
+                     (unsigned long)(ui.now / 1000), adv_backlight_state(),
+                     ui.keyboard_ok ? "ok" : "offline",
                      (unsigned long)esp_get_free_heap_size());
             heartbeat = ui.now + 5000;
         }

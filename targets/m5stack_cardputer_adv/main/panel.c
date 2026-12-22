@@ -38,7 +38,14 @@ static esp_err_t output(int pin, int level) {
 esp_err_t adv_backlight_on(void) {
     // Restore the normal GPIO route even if a previous app used PWM.
     pwm = false;
-    return output(BOARD_PIN_LCD_BL, BL_ON);
+    TRY(output(BOARD_PIN_LCD_BL, BL_ON));
+    // Keep the input sampler active for the USB diagnostics while driving BL.
+    return gpio_set_direction(BOARD_PIN_LCD_BL, GPIO_MODE_INPUT_OUTPUT);
+}
+
+const char* adv_backlight_state(void) {
+    if(pwm) return "PWM";
+    return gpio_get_level(BOARD_PIN_LCD_BL) ? "HIGH" : "LOW";
 }
 
 static esp_err_t start_pwm(unsigned duty) {
@@ -84,7 +91,14 @@ void adv_brightness(unsigned percent) {
 static esp_err_t send_bytes(const uint8_t* bytes, size_t size) {
     while(size) {
         size_t n = size > 64 ? 64 : size;
+        // The ESP32-S3 FIFO is written in whole words. Supply a padded word
+        // for short commands without reading past a one-byte parameter.
+        uint32_t tail = 0;
         spi_transaction_t t = {.length = n * 8, .tx_buffer = bytes};
+        if(n < sizeof(tail)) {
+            memcpy(&tail, bytes, n);
+            t.tx_buffer = &tail;
+        }
         TRY(spi_device_polling_transmit(lcd, &t));
         size -= n;
         bytes += n;

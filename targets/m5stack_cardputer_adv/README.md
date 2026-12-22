@@ -17,7 +17,7 @@ Saat menyala, GPIO38 langsung mengaktifkan lampu latar. Pengaturan PWM baru dimu
 | Pola warna lalu layar oranye polos | Catat apakah log mencapai tahap 4 atau 5 untuk mengetahui status inisialisasi menu. |
 | Pesan keyboard tidak siap | Layar berhasil menampilkan antarmuka. Firmware mencoba ulang koneksi ke keyboard. |
 
-Buka monitor serial USB pada 115200 baud. Tekan RST tanpa menahan G0 dan buka kembali port jika perangkat tersambung ulang. Tahap ADV2 menandai lampu latar (1), SPI (2), pengiriman pola warna (3), persiapan Canvas (4), pengiriman beranda (5), dan status keyboard (6). Saat aplikasi berjalan, status dicetak setiap lima detik. Salin baris terakhir, termasuk pesan galat atau penyebab reset. Jangan hapus flash untuk pengujian ini.
+Buka monitor serial USB pada 115200 baud. Tekan RST tanpa menahan G0 dan buka kembali port jika perangkat tersambung ulang. Tahap ADV2 menandai lampu latar (1), SPI (2), pengiriman pola warna (3), persiapan Canvas (4), pengiriman beranda (5), dan status keyboard (6). Saat aplikasi berjalan, status dicetak setiap lima detik. Nilai GPIO38=HIGH menandakan pin terbaca tinggi, tetapi tidak mengukur cahaya panel. Setelah kecerahan disetel, nilai berubah menjadi PWM. Salin baris terakhir, termasuk pesan galat atau penyebab reset. Jangan hapus flash untuk pengujian ini.
 
 ## Pilih satu cara pemasangan
 
