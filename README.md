@@ -9,6 +9,8 @@
 
 # Flipper Zero ESP32 Port
 
+**Cardputer ADV UI branch** · [Instalasi, kontrol, dan build ESP-IDF](targets/m5stack_cardputer_adv/README.md). This branch provides a separate local desktop for the ADV with keyboard, microSD, notes, stopwatch and display controls. The multi-board instructions below refer to the parent project.
+
 A port of the [Flipper Zero](https://flipperzero.one/) firmware to ESP32-based development boards. This project brings the Flipper Zero UI, services, and application framework to affordable ESP32 hardware — no Flipper Zero required.
 
 ## Discord
