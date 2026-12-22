@@ -1,61 +1,66 @@
 #include "keyboard.h"
+#include "panel.h"
 #include "ui.h"
-#include <driver/ledc.h>
 #include <esp_log.h>
 #include <esp_system.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#include <boards/board.h>
-#include <furi_hal_display.h>
 
 static AdvUi ui;
+static const char* const tag = "ADV2";
 
-static void backlight_init(void) {
-    const ledc_timer_config_t timer = {
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .duty_resolution = LEDC_TIMER_8_BIT,
-        .timer_num = LEDC_TIMER_0,
-        .freq_hz = 5000,
-        .clk_cfg = LEDC_AUTO_CLK,
-    };
-    ESP_ERROR_CHECK(ledc_timer_config(&timer));
-    const ledc_channel_config_t channel = {
-        .gpio_num = BOARD_PIN_LCD_BL,
-        .speed_mode = LEDC_LOW_SPEED_MODE,
-        .channel = LEDC_CHANNEL_0,
-        .timer_sel = LEDC_TIMER_0,
-        .duty = 0,
-        .flags.output_invert = BOARD_LCD_BL_ACTIVE_LOW,
-    };
-    ESP_ERROR_CHECK(ledc_channel_config(&channel));
+static void check_lcd(void) {
+    esp_err_t err = adv_panel_last_error();
+    if(err != ESP_OK) adv_panel_fault(err);
 }
 
 void app_main(void) {
-    ESP_LOGI("ADV", "Cardputer ADV / local desktop");
-    backlight_init();
-    furi_hal_display_init();
-    adv_ui_init(&ui);
-    unsigned last_brightness = 0;
-    uint64_t retry = 0;
-    uint64_t last_refresh = 0;
+    esp_err_t err = adv_backlight_on();
+    if(err != ESP_OK) adv_panel_fault(err);
+    ESP_LOGI(tag, "1 GPIO38 HIGH, reset=%d", (int)esp_reset_reason());
+    err = adv_panel_start();
+    if(err != ESP_OK) adv_panel_fault(err);
+    ESP_LOGI(tag, "3 RGBW test submitted");
+    vTaskDelay(pdMS_TO_TICKS(1200));
 
+    ESP_LOGI(tag, "4 Starting Canvas");
+    adv_ui_init(&ui);
+    check_lcd();
+    // Show the home screen before the first I2C transaction.
+    ui.keyboard_ok = true;
+    adv_ui_render(&ui);
+    check_lcd();
+    ESP_LOGI(tag, "5 Home submitted, starting TCA8418");
+    ui.keyboard_ok = adv_keyboard_start();
+    ui.dirty = !ui.keyboard_ok;
+    ESP_LOGI(tag, "6 Keyboard %s", ui.keyboard_ok ? "ready" : "offline");
+
+    unsigned last_brightness = 100;
+    uint64_t retry = esp_timer_get_time() / 1000 + 1500;
+    uint64_t last_refresh = 0;
+    uint64_t heartbeat = 0;
     while(true) {
         ui.now = esp_timer_get_time() / 1000;
+        if(ui.now >= heartbeat) {
+            ESP_LOGI(tag, "running %lus, keyboard=%s, heap=%lu",
+                     (unsigned long)(ui.now / 1000), ui.keyboard_ok ? "ok" : "offline",
+                     (unsigned long)esp_get_free_heap_size());
+            heartbeat = ui.now + 5000;
+        }
         bool online = ui.keyboard_ok;
-        if(online)
+        if(online) {
             ui.keyboard_ok = adv_keyboard_poll((uint32_t)ui.now, adv_ui_typing, adv_ui_input, &ui);
-        else if(ui.now >= retry) {
+        } else if(ui.now >= retry) {
             ui.keyboard_ok = adv_keyboard_start();
             retry = ui.now + 1500;
         }
         if(online != ui.keyboard_ok) {
-            ESP_LOGI("ADV", "TCA8418 %s", ui.keyboard_ok ? "ready" : "offline");
+            ESP_LOGI(tag, "TCA8418 %s", ui.keyboard_ok ? "ready" : "offline");
             ui.dirty = true;
         }
         if(ui.brightness != last_brightness) {
-            ESP_ERROR_CHECK(ledc_set_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0, ui.brightness * 255 / 100));
-            ESP_ERROR_CHECK(ledc_update_duty(LEDC_LOW_SPEED_MODE, LEDC_CHANNEL_0));
+            adv_brightness(ui.brightness);
             last_brightness = ui.brightness;
         }
         if(ui.screen == AdvStopwatch && ui.running && ui.now / 100 != last_refresh / 100)
@@ -65,6 +70,7 @@ void app_main(void) {
         if(ui.dirty) {
             ui.heap_kb = esp_get_free_heap_size() / 1024;
             adv_ui_render(&ui);
+            check_lcd();
             last_refresh = ui.now;
         }
         vTaskDelay(pdMS_TO_TICKS(10));

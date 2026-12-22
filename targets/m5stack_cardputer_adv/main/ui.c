@@ -15,7 +15,7 @@ static void open_app(void* context, uint32_t index) {
 }
 
 void adv_ui_init(AdvUi* ui) {
-    *ui = (AdvUi){.brightness = 80, .dirty = true};
+    *ui = (AdvUi){.brightness = 100, .dirty = true};
     ui->canvas = canvas_init();
     canvas_frame_set(ui->canvas, 0, 0, 128, 64);
     ui->menu = submenu_alloc();

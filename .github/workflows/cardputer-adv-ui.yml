@@ -30,9 +30,9 @@ jobs:
           python verify_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Cardputer-ADV-UI
+          name: Cardputer-ADV-R2
           path: |
-            targets/m5stack_cardputer_adv/build/Cardputer-ADV-UI-USB.bin
-            targets/m5stack_cardputer_adv/build/Cardputer-ADV-UI-App.bin
+            targets/m5stack_cardputer_adv/build/Cardputer-ADV-R2-USB.bin
+            targets/m5stack_cardputer_adv/build/Cardputer-ADV-R2-App.bin
             targets/m5stack_cardputer_adv/build/SHA256SUMS
           if-no-files-found: error
