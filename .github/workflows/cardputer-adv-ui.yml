@@ -1,0 +1,37 @@
+name: Cardputer ADV UI
+
+on:
+  push:
+    branches: [cardputer-adv-ui-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    container: espressif/idf:v5.4.1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check keyboard and storage
+        shell: bash
+        run: bash targets/m5stack_cardputer_adv/tests/run.sh
+      - name: Build ESP32-S3 and merge the full image
+        shell: bash
+        working-directory: targets/m5stack_cardputer_adv
+        run: |
+          source "$IDF_PATH/export.sh"
+          idf.py build
+          idf.py merge-bin
+          python verify_image.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cardputer-ADV-UI
+          path: |
+            targets/m5stack_cardputer_adv/build/Cardputer-ADV-UI.bin
+            targets/m5stack_cardputer_adv/build/SHA256SUMS
+          if-no-files-found: error

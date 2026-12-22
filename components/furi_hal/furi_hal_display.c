@@ -223,7 +223,12 @@ void furi_hal_display_init(void) {
     /* Initialize SPI bus */
     spi_bus_config_t bus_cfg = {
         .mosi_io_num = gpio_lcd_din.pin,
+#if defined(BOARD_PIN_LCD_SPI_MISO) && defined(BOARD_SD_SPI_HOST)
+        // A write-only panel on its own host must not claim the SD card's MISO.
+        .miso_io_num = BOARD_PIN_LCD_SPI_MISO,
+#else
         .miso_io_num = gpio_sdcard_miso.pin,
+#endif
         .sclk_io_num = gpio_lcd_clk.pin,
         .quadwp_io_num = -1,
         .quadhd_io_num = -1,
